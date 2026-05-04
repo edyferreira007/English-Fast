@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnglishFast</title>
+
+<!-- Firebase compat -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#f4f6fb}
+
+header{
+background:url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac') center/cover;
+color:#000;text-align:center;padding:70px 20px
+}
+header h1{margin-top:-40px;text-shadow:1px 1px 3px rgba(255,255,255,0.7)}
+header p{margin-top:-10px}
+
+.topbar{
+position:fixed;top:0;width:100%;background:#1e3a8a;
+display:flex;justify-content:flex-end;padding:10px;z-index:999
+}
+.topbar button{
+background:transparent;border:none;color:#fff;margin-left:10px;
+font-weight:bold;cursor:pointer
+}
+
+section{padding:20px}
+.container{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.card{background:#fff;padding:15px;border-radius:10px;width:280px;box-shadow:0 5px 15px rgba(0,0,0,0.1)}
+.price{color:green;font-size:20px}
+button{width:100%;padding:10px;background:#1e3a8a;color:#fff;border:none;border-radius:5px;margin-top:10px;cursor:pointer}
+input,select{width:100%;padding:10px;margin:8px 0}
+.hidden{display:none}
+
+.chat{
+position:fixed;bottom:20px;right:20px;
+background:#25D366;color:#fff;padding:15px;border-radius:50px;
+cursor:pointer;font-weight:bold
+}
+
+.tabs button{width:auto;margin:5px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+<button onclick="showAluno()">Aluno</button>
+<button onclick="showAdmin()">Admin</button>
+</div>
+
+<header>
+<h1>EnglishFast</h1>
+<p>Aprenda inglês com aulas organizadas</p>
+</header>
+
+<section>
+<h2 style="text-align:center">Planos</h2>
+<div class="container">
+<div class="card"><h3>Básico</h3><div class="price">R$29,90</div><button onclick="comprar('basico')">Comprar</button></div>
+<div class="card"><h3>Intermediário</h3><div class="price">R$59,90</div><button onclick="comprar('medio')">Comprar</button></div>
+<div class="card"><h3>Avançado</h3><div class="price">R$99,90</div><button onclick="comprar('avancado')">Comprar</button></div>
+</div>
+</section>
+
+<!-- LOGIN ALUNO -->
+<section id="loginAluno" class="hidden">
+<h2>Login Aluno</h2>
+<input id="emailAluno" placeholder="Email">
+<input id="senhaAluno" type="password" placeholder="Senha">
+<button onclick="loginAluno()">Entrar</button>
+<button onclick="registrarAluno()">Criar conta</button>
+</section>
+
+<!-- LOGIN ADMIN -->
+<section id="loginAdmin" class="hidden">
+<h2>Login Admin</h2>
+<input id="emailAdmin" placeholder="Email">
+<input id="senhaAdmin" type="password" placeholder="Senha">
+<button onclick="loginAdmin()">Entrar</button>
+</section>
+
+<!-- ADMIN -->
+<section id="admin" class="hidden">
+<h2>Painel Admin</h2>
+<input id="titulo" placeholder="Título">
+<input id="video" placeholder="Link do vídeo">
+<select id="nivel">
+<option value="basico">Básico</option>
+<option value="medio">Intermediário</option>
+<option value="avancado">Avançado</option>
+</select>
+<button onclick="salvarAula()">Salvar Aula</button>
+<div id="listaAulas"></div>
+</section>
+
+<!-- ALUNO -->
+<section id="dashboard" class="hidden">
+<h2>Área do Aluno</h2>
+
+<div class="tabs">
+<button onclick="filtrar('basico')">Básico</button>
+<button onclick="filtrar('medio')">Intermediário</button>
+<button onclick="filtrar('avancado')">Avançado</button>
+</div>
+
+<div id="conteudo"></div>
+</section>
+
+<div class="chat" onclick="window.open('https://wa.me/5571982098657')">
+💬 WhatsApp
+</div>
+
+<script>
+const firebaseConfig = {
+apiKey:"AIzaSyC-OXN1QqYbVa77NFmqhqnQnrWIboPKhm0",
+authDomain:"englishfast-c3f27.firebaseapp.com",
+projectId:"englishfast-c3f27"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+function showAluno(){
+loginAluno.classList.remove('hidden');
+loginAdmin.classList.add('hidden');
+}
+
+function showAdmin(){
+loginAdmin.classList.remove('hidden');
+loginAluno.classList.add('hidden');
+}
+
+function registrarAluno(){
+let email=document.getElementById('emailAluno').value;
+let senha=document.getElementById('senhaAluno').value;
+
+auth.createUserWithEmailAndPassword(email,senha).then(()=>{
+ db.collection('usuarios').doc(email).set({plano:'basico'});
+ alert('Conta criada');
+});
+}
+
+function loginAluno(){
+let email=document.getElementById('emailAluno').value;
+let senha=document.getElementById('senhaAluno').value;
+
+auth.signInWithEmailAndPassword(email,senha).then(()=>{
+loginAluno.classList.add('hidden');
+dashboard.classList.remove('hidden');
+carregarAulas();
+});
+}
+
+function loginAdmin(){
+let email=document.getElementById('emailAdmin').value;
+let senha=document.getElementById('senhaAdmin').value;
+
+auth.signInWithEmailAndPassword(email,senha).then(()=>{
+if(email==='admin@admin.com'){
+loginAdmin.classList.add('hidden');
+admin.classList.remove('hidden');
+carregarAulas();
+}else alert('Sem acesso');
+});
+}
+
+function salvarAula(){
+db.collection('aulas').add({
+titulo:titulo.value,
+video:video.value,
+nivel:nivel.value
+}).then(()=>carregarAulas());
+}
+
+function carregarAulas(){
+listaAulas.innerHTML='';
+conteudo.innerHTML='';
+db.collection('aulas').get().then(s=>{
+s.forEach(d=>{
+let a=d.data();
+listaAulas.innerHTML+=`<div class='card'>${a.titulo}</div>`;
+conteudo.innerHTML+=`<div class='card'><h4>${a.titulo}</h4><iframe src='${a.video}'></iframe><p>${a.nivel}</p></div>`;
+});
+});
+}
+
+function filtrar(nivelFiltro){
+conteudo.innerHTML='';
+db.collection('aulas').where('nivel','==',nivelFiltro).get().then(s=>{
+s.forEach(d=>{
+let a=d.data();
+conteudo.innerHTML+=`<div class='card'><h4>${a.titulo}</h4><iframe src='${a.video}'></iframe></div>`;
+});
+});
+}
+
+function comprar(plano){
+fetch('https://SEU-BACKEND.onrender.com/pagamento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plano})})
+.then(r=>r.json()).then(d=>alert('PIX: '+d.pix));
+}
+
+</script>
+
+</body>
+</html>
